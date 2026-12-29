@@ -1,0 +1,53 @@
+=========================================================
+AUTO RUSH: HORN OK PLEASE — CRAZYGAMES SUBMISSION CARD
+Developer: Suraj (Surajstudio) | sooraw9516@gmail.com
+Portal: https://developer.crazygames.com/
+=========================================================
+
+GAME ENGINE: HTML5
+BUILD FILE: AutoRush-CrazyGames-Basic.zip (674 KB, Basic Launch compliant — zero fake/dead ad buttons)
+NOTE: If portal asks for unzipped files, extract AutoRush-CrazyGames-Basic.zip and select all files with index.html at root.
+
+---------------------------------------------------------
+COPY-PASTE FIELDS
+---------------------------------------------------------
+Title:
+Auto Rush: Horn OK Please
+
+Category / Genre:
+Driving / Arcade / Endless Runner
+
+Tags:
+Indian, Traffic, Runner, Casual, Mobile, Car, Arcade
+
+Description:
+Hop into an emerald-and-marigold Indian auto-rickshaw in Auto Rush: Horn OK Please! Dodge city buses, tempos, scooters, lazy road cows, and traffic police checkpoints. Sip steaming cutting chai for a golden turbo shield, honk obstacles away (MOOO!), unlock 5 iconic auto skins, complete daily missions, track your Top 5 runs, and switch between Day, Dusk, and Diwali Night!
+
+Controls:
+Mobile: Tap left/right, arrow buttons, or swipe left/right to change lanes; tap HORN or swipe up for Horn Blast.
+Desktop: Arrow Keys / A & D to steer, Space / Up / W for Horn Blast, P to pause, M to mute.
+
+Privacy Policy URL:
+https://suraj8495.github.io/auto-rush/privacy-policy.html
+
+Live Web Game URL:
+https://suraj8495.github.io/auto-rush/
+
+---------------------------------------------------------
+MEDIA FILES (EXACT CRAZYGAMES SPECS)
+---------------------------------------------------------
+Landscape Cover (16:9, 1920x1080): cover-landscape-1920x1080.jpg
+Portrait Cover  (2:3,  800x1200):  cover-portrait-800x1200.jpg
+Square Cover    (1:1,  800x800):   cover-square-800x800.jpg
+Landscape Video (16:9, 16s muted): preview-landscape-1920x1080.mp4
+Portrait Video  (2:3,  16s muted): preview-portrait-800x1200.mp4
+
+---------------------------------------------------------
+ALL DIRECT DOWNLOAD LINKS
+---------------------------------------------------------
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/AutoRush-CrazyGames-Basic.zip
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/cover-landscape-1920x1080.jpg
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/cover-portrait-800x1200.jpg
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/cover-square-800x800.jpg
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/preview-landscape-1920x1080.mp4
+https://github.com/Suraj8495/auto-rush/raw/downloads/crazygames/preview-portrait-800x1200.mp4
