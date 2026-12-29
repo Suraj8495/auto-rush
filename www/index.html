@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1917" />
+  <title>Auto Rush — Horn OK Please</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" tabindex="0" aria-label="Auto Rush game"></canvas>
+
+    <!-- Floating HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="hud-pill" title="Score">
+          <span id="hudScore">0</span>
+        </div>
+        <div class="hud-pill" title="Coins">
+          <span class="coin-dot">₹</span>
+          <span id="hudCoins">0</span>
+        </div>
+        <div id="hudComboPill" class="hud-pill combo-pill hidden">x2</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" id="hudDist">0m</div>
+        <button id="themeBtn" class="icon-btn" type="button" title="Toggle Day / Dusk" aria-label="Toggle theme">☀</button>
+        <button id="muteBtn" class="icon-btn" type="button" title="Mute / Unmute" aria-label="Toggle sound">🔊</button>
+        <button id="pauseBtn" class="icon-btn hidden" type="button" title="Pause" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+
+    <!-- Bottom controls shown during active gameplay -->
+    <div id="controlsBar" class="controls-bar hidden">
+      <button id="hornFab" class="horn-fab" type="button" aria-label="Horn Blast">
+        <div id="hornFill" class="horn-fill" style="width: 100%;"></div>
+        <span>📣 <b id="hornLabel">HORN</b></span>
+      </button>
+      <div class="steer-pad">
+        <button id="leftBtn" class="steer-btn" type="button" aria-label="Move Left">‹</button>
+        <button id="rightBtn" class="steer-btn" type="button" aria-label="Move Right">›</button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <div class="card">
+        <div class="eyebrow">Horn OK Please</div>
+        <h1 class="title">AUTO RUSH</h1>
+        <p class="subtitle">Dodge traffic, sip cutting chai for turbo shield, and honk barricades away!</p>
+
+        <div class="wallet-strip">
+          <span class="coin-dot">₹</span>
+          <span id="menuCoins">0</span>
+          <span style="opacity:0.45;">•</span>
+          <span>Best: <b id="menuBest">0</b></span>
+        </div>
+
+        <div class="stack">
+          <button id="startBtn" class="btn btn-primary" type="button">Start Ride</button>
+          <div class="row-2">
+            <button id="garageBtn" class="btn btn-secondary btn-sm" type="button">🛺 Garage</button>
+            <button id="missionsBtn" class="btn btn-secondary btn-sm dot-notify" type="button">🎯 Missions</button>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <button id="shareBtn" class="link-btn" type="button">Share Best</button>
+          <a href="privacy-policy.html" class="link-btn" style="color:inherit;">Privacy Policy</a>
+        </div>
+        <div style="margin-top:8px; font-size:11px; opacity:0.65;">by Surajstudio</div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="eyebrow">Chai Break</div>
+        <h2 class="title" style="font-size:26px;">Paused</h2>
+        <p class="subtitle">Take a breather — the road will wait.</p>
+        <div class="stack">
+          <button id="resumeBtn" class="btn btn-primary" type="button">Resume Ride</button>
+          <div class="row-2">
+            <button id="restartPauseBtn" class="btn btn-secondary btn-sm" type="button">Restart</button>
+            <button id="homePauseBtn" class="btn btn-secondary btn-sm" type="button">Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Revive Offer Overlay (Once per run) -->
+    <div id="reviveOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="eyebrow">Second Chance</div>
+        <h2 class="title" style="font-size:26px;">Crash!</h2>
+        <p class="subtitle">Keep your combo and continue this ride with a 2.5s safety shield?</p>
+        <div id="reviveAdStatus" class="ad-demo-box hidden">Playing rewarded ad…</div>
+        <div class="stack">
+          <button id="reviveAdBtn" class="btn btn-ad" type="button">▶ Watch Ad to Revive</button>
+          <button id="skipReviveBtn" class="btn btn-secondary btn-sm" type="button">No thanks</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="card">
+        <div id="newBestBadge" class="badge-new hidden">New Best Score!</div>
+        <div class="eyebrow">Horn OK Please</div>
+        <h2 class="title" style="font-size:26px;">Traffic Jam!</h2>
+
+        <div class="stats-grid">
+          <div>
+            <div class="stat-label">Score</div>
+            <div id="overScore" class="stat-val">0</div>
+          </div>
+          <div>
+            <div class="stat-label">Distance</div>
+            <div id="overDist" class="stat-val">0m</div>
+          </div>
+          <div>
+            <div class="stat-label">Coins</div>
+            <div id="overCoins" class="stat-val">+0</div>
+          </div>
+        </div>
+
+        <p id="overMeta" class="subtitle" style="margin-top:-4px; margin-bottom:10px;">Best: 0 • Near misses: 0</p>
+        <div id="doubleAdStatus" class="ad-demo-box hidden">Playing rewarded ad…</div>
+
+        <div class="stack" style="margin-top:8px;">
+          <button id="doubleCoinsBtn" class="btn btn-ad btn-sm hidden" type="button">▶ Watch Ad: 2x Run Coins</button>
+          <button id="retryBtn" class="btn btn-primary" type="button">Drive Again</button>
+          <div class="row-2">
+            <button id="overGarageBtn" class="btn btn-secondary btn-sm" type="button">🛺 Garage</button>
+            <button id="overMenuBtn" class="btn btn-secondary btn-sm" type="button">Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Garage / Skins Overlay -->
+    <div id="garageOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="modal-head">
+          <h2>Auto Garage</h2>
+          <div class="hud-pill"><span class="coin-dot">₹</span><span id="garageCoins">0</span></div>
+        </div>
+        <div id="skinList" class="skin-list"></div>
+        <div class="stack" style="margin-top:12px;">
+          <button id="closeGarageBtn" class="btn btn-secondary btn-sm" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Missions Overlay -->
+    <div id="missionsOverlay" class="overlay hidden">
+      <div class="card">
+        <div class="modal-head">
+          <h2>Missions</h2>
+          <div class="hud-pill"><span class="coin-dot">₹</span><span id="missionCoins">0</span></div>
+        </div>
+        <div id="missionList" class="mission-list"></div>
+        <div class="stack" style="margin-top:12px;">
+          <button id="closeMissionsBtn" class="btn btn-secondary btn-sm" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="ads.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

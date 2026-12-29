@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+.gradle/
+
+# Signing secrets — NEVER commit these!
+android/keystore.properties
+*.jks
+*.keystore
+*KEYSTORE_BACKUP*
+
+# Binary release outputs (upload via GitHub Releases instead)
+*.apk
+*.aab
+
+# OS / IDE junk
+.DS_Store
+Thumbs.db
+*.log

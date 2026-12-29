@@ -1,0 +1,19 @@
+{
+  "name": "auto-rush-game",
+  "version": "1.0.0",
+  "description": "Auto Rush: Horn OK Please — Indian auto-rickshaw arcade game by Surajstudio",
+  "author": "Suraj (Surajstudio)",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
