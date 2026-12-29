@@ -97,6 +97,7 @@
       theme: 'dusk',
       unlocked: ['classic'],
       equipped: 'classic',
+      topRuns: [],
       missionDay: todayKey(),
       missions: createDailyMissions()
     };
@@ -109,6 +110,7 @@
       const parsed = JSON.parse(raw);
       save = { ...defaultSave(), ...parsed };
       if (!Array.isArray(save.unlocked) || !save.unlocked.includes('classic')) save.unlocked = ['classic'];
+      if (!Array.isArray(save.topRuns)) save.topRuns = [];
       if (save.missionDay !== todayKey() || !Array.isArray(save.missions) || save.missions.length === 0) {
         save.missionDay = todayKey();
         save.missions = createDailyMissions();
@@ -148,14 +150,17 @@
   const gameOverOverlay = document.getElementById('gameOverOverlay');
   const garageOverlay = document.getElementById('garageOverlay');
   const missionsOverlay = document.getElementById('missionsOverlay');
+  const recordsOverlay = document.getElementById('recordsOverlay');
 
   const menuCoins = document.getElementById('menuCoins');
   const menuBest = document.getElementById('menuBest');
   const garageCoins = document.getElementById('garageCoins');
   const missionCoins = document.getElementById('missionCoins');
+  const recordsBest = document.getElementById('recordsBest');
   const missionsBtn = document.getElementById('missionsBtn');
   const skinList = document.getElementById('skinList');
   const missionList = document.getElementById('missionList');
+  const recordsList = document.getElementById('recordsList');
 
   const reviveAdBtn = document.getElementById('reviveAdBtn');
   const reviveAdStatus = document.getElementById('reviveAdStatus');
@@ -265,11 +270,20 @@
     src.start();
   }
 
+  function playMoo() {
+    playTone('sawtooth', 165, 130, 0.28, 0.055);
+    playTone('triangle', 150, 118, 0.34, 0.05, 0.05);
+  }
+
+  function playMilestone() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone('triangle', f, f, 0.18, 0.07, i * 0.055));
+  }
+
   // ---------- Theme ----------
   function applyTheme() {
-    const light = save.theme === 'day';
-    document.body.classList.toggle('theme-light', light);
-    themeBtn.textContent = light ? '🌙' : '☀';
+    document.body.classList.toggle('theme-light', save.theme === 'day');
+    document.body.classList.toggle('theme-diwali', save.theme === 'diwali');
+    themeBtn.textContent = save.theme === 'day' ? '🪔' : (save.theme === 'diwali' ? '🌙' : '☀');
   }
 
   function getPalette() {
@@ -292,6 +306,27 @@
         headlight: 'rgba(255, 234, 150, 0.18)',
         popupFill: '#24180d',
         bunting: ['#e0533c', '#f59e0b', '#16a34a', '#e8c547']
+      };
+    }
+    if (save.theme === 'diwali') {
+      return {
+        grassOuter: '#24111b',
+        grassStripe: '#1c0d16',
+        sidewalk: '#422026',
+        curbA: '#f59e0b',
+        curbB: '#b91c1c',
+        road: '#1b1824',
+        roadGrain: 'rgba(253, 224, 71, 0.045)',
+        roadEdge: '#f59e0b',
+        laneLine: 'rgba(253, 224, 71, 0.74)',
+        shadow: 'rgba(0, 0, 0, 0.56)',
+        treeDark: '#2b1f29',
+        treeMid: '#3b2633',
+        treeLight: '#543542',
+        lampGlow: 'rgba(251, 191, 36, 0.36)',
+        headlight: 'rgba(254, 240, 138, 0.34)',
+        popupFill: '#220b14',
+        bunting: ['#facc15', '#fb923c', '#f43f5e', '#fef08a']
       };
     }
     return {
@@ -374,6 +409,7 @@
   let score = 0;
   let distance = 0;
   let lastDistInt = 0;
+  let nextMilestone = 250;
   let runCoins = 0;
   let runCoinsDoubled = false;
   let reviveUsed = false;
@@ -468,10 +504,37 @@
     gameOverOverlay.classList.toggle('hidden', subModal !== null || state !== STATE.OVER);
     garageOverlay.classList.toggle('hidden', subModal !== 'garage');
     missionsOverlay.classList.toggle('hidden', subModal !== 'missions');
+    recordsOverlay.classList.toggle('hidden', subModal !== 'records');
 
     const active = state === STATE.PLAYING && subModal === null;
     pauseBtn.classList.toggle('hidden', !active);
     controlsBar.classList.toggle('hidden', !active);
+  }
+
+  function renderRecords() {
+    recordsBest.textContent = save.best.toLocaleString();
+    recordsList.innerHTML = '';
+    if (!save.topRuns || save.topRuns.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'mission-item';
+      empty.innerHTML = '<div class="mission-info"><div class="mission-name">No runs yet</div><div class="mission-meta">Play a ride to set your first record!</div></div>';
+      recordsList.appendChild(empty);
+      return;
+    }
+    const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+    save.topRuns.slice(0, 5).forEach((run, idx) => {
+      const sk = SKINS.find((s) => s.id === run.skin) || SKINS[0];
+      const row = document.createElement('div');
+      row.className = 'mission-item';
+      row.innerHTML = `
+        <div style="font-size:18px;width:28px;text-align:center;flex-shrink:0;">${medals[idx] || idx + 1}</div>
+        <div class="mission-info">
+          <div class="mission-name">${Number(run.score || 0).toLocaleString()} pts</div>
+          <div class="mission-meta">${Math.floor(run.dist || 0)}m • ${sk.name} • ${run.theme === 'diwali' ? 'Diwali' : (run.theme === 'day' ? 'Day' : 'Dusk')}</div>
+        </div>
+      `;
+      recordsList.appendChild(row);
+    });
   }
 
   function renderGarage() {
@@ -584,6 +647,7 @@
     score = 0;
     distance = 0;
     lastDistInt = 0;
+    nextMilestone = 250;
     runCoins = 0;
     runCoinsDoubled = false;
     reviveUsed = false;
@@ -675,19 +739,31 @@
     }
     if (!apply) return;
     let blasted = 0;
+    let mooed = 0;
     obstacles.forEach((ob) => {
       if (ob.blasted) return;
       const dy = player.y - ob.y;
       const dx = Math.abs(ob.x - player.x);
       if (dy > -20 && dy < 280 && dx < laneW * 1.15) {
-        if (ob.type === 'barricade' || ob.type === 'scooter') {
+        if (ob.type === 'cow') {
+          ob.blasted = true;
+          const dir = ob.x < player.x ? -1 : (ob.x > player.x ? 1 : (Math.random() < 0.5 ? -1 : 1));
+          ob.vx = dir * 185;
+          ob.vy = -30;
+          ob.rotSpeed = dir * 0.4;
+          blasted++;
+          mooed++;
+          burst(ob.x, ob.y, '#fef3c7', 10);
+          playMoo();
+        } else if (ob.type === 'barricade' || ob.type === 'scooter') {
           ob.blasted = true;
           const dir = ob.x < player.x ? -1 : (ob.x > player.x ? 1 : (Math.random() < 0.5 ? -1 : 1));
           ob.vx = dir * (ob.type === 'barricade' ? 320 : 230);
           ob.vy = -130;
           ob.rotSpeed = dir * 8;
           blasted++;
-          burst(ob.x, ob.y, '#fb923c', 12);
+          burst(ob.x, ob.y, save.theme === 'diwali' ? '#fde047' : '#fb923c', save.theme === 'diwali' ? 18 : 12);
+          if (save.theme === 'diwali') burst(ob.x, ob.y, '#f43f5e', 10);
           playTone('square', 280, 90, 0.12, 0.055);
         } else {
           ob.flashed = 0.35;
@@ -695,10 +771,10 @@
       }
     });
     if (blasted > 0) {
-      const pts = blasted * 25 * combo;
+      const pts = (blasted * 25 + mooed * 10) * combo;
       addScore(pts);
       addMissionProgress('blasts', blasted);
-      addPopup(player.x, player.y - 52, `BEEEP! +${pts}`, '#fbbf24');
+      addPopup(player.x, player.y - 52, mooed > 0 ? `MOOO! +${pts}` : `BEEEP! +${pts}`, '#fbbf24');
       bumpCombo();
       shake(0.14, 4.5);
     } else {
@@ -778,8 +854,15 @@
 
   function finalizeGameOver() {
     state = STATE.OVER;
+    const finalScore = Math.floor(score);
+    if (finalScore > 0) {
+      if (!Array.isArray(save.topRuns)) save.topRuns = [];
+      save.topRuns.push({ score: finalScore, dist: Math.floor(distance), skin: save.equipped, theme: save.theme });
+      save.topRuns.sort((a, b) => b.score - a.score);
+      save.topRuns = save.topRuns.slice(0, 5);
+    }
     persist();
-    overScore.textContent = Math.floor(score).toLocaleString();
+    overScore.textContent = finalScore.toLocaleString();
     overDist.textContent = Math.floor(distance) + 'm';
     overCoins.textContent = `+${runCoins}`;
     overMeta.textContent = `Best: ${save.best.toLocaleString()} • Near misses: ${nearMisses}`;
@@ -811,12 +894,16 @@
     chosen.forEach((lane, idx) => {
       const r = Math.random();
       let type = 'barricade', w = 50, h = 24, relSpeed = 0, color = '#e0533c';
-      if (r < 0.28) {
+      if (r < 0.18) {
         type = 'barricade'; w = 50; h = 24; relSpeed = 0;
-      } else if (r < 0.56) {
+      } else if (r < 0.32) {
+        type = 'cow'; w = 48; h = 42; relSpeed = 0;
+      } else if (r < 0.44) {
+        type = 'police'; w = 42; h = 38; relSpeed = 0;
+      } else if (r < 0.66) {
         type = 'scooter'; w = 26; h = 48; relSpeed = 62 + Math.random() * 25;
         color = ['#38bdf8', '#f97316', '#f43f5e', '#10b981'][Math.floor(Math.random() * 4)];
-      } else if (r < 0.80) {
+      } else if (r < 0.84) {
         type = 'tempo'; w = 48; h = 80; relSpeed = 76 + Math.random() * 24;
         color = ['#2563eb', '#0d9488', '#d97706'][Math.floor(Math.random() * 3)];
       } else {
@@ -896,9 +983,12 @@
   pauseBtn.addEventListener('click', togglePause);
 
   themeBtn.addEventListener('click', () => {
-    save.theme = save.theme === 'day' ? 'dusk' : 'day';
+    const order = ['dusk', 'day', 'diwali'];
+    const idx = order.indexOf(save.theme);
+    save.theme = order[(idx + 1) % order.length];
     persist();
     applyTheme();
+    showToast(save.theme === 'diwali' ? 'Diwali Night!' : (save.theme === 'day' ? 'Golden Day!' : 'Twilight Dusk!'));
   });
 
   muteBtn.addEventListener('click', () => {
@@ -921,6 +1011,13 @@
     updateUI();
     syncOverlays();
   }
+  function openRecords() {
+    prevStateBeforeModal = state;
+    subModal = 'records';
+    renderRecords();
+    updateUI();
+    syncOverlays();
+  }
   function closeModal() {
     subModal = null;
     state = prevStateBeforeModal;
@@ -930,8 +1027,10 @@
   document.getElementById('garageBtn').addEventListener('click', openGarage);
   document.getElementById('overGarageBtn').addEventListener('click', openGarage);
   document.getElementById('missionsBtn').addEventListener('click', openMissions);
+  document.getElementById('recordsBtn').addEventListener('click', openRecords);
   document.getElementById('closeGarageBtn').addEventListener('click', closeModal);
   document.getElementById('closeMissionsBtn').addEventListener('click', closeModal);
+  document.getElementById('closeRecordsBtn').addEventListener('click', closeModal);
 
   document.getElementById('shareBtn').addEventListener('click', async () => {
     const text = `I scored ${save.best.toLocaleString()} in Auto Rush! Horn OK Please — can you beat me?`;
@@ -1068,6 +1167,14 @@
     if (di > lastDistInt) {
       addMissionProgress('dist', di - lastDistInt);
       lastDistInt = di;
+      if (di >= nextMilestone) {
+        const label = nextMilestone >= 1000 ? `${nextMilestone}m — ROAD KING!` : (nextMilestone >= 500 ? `${nextMilestone}m — PRO!` : `${nextMilestone}m!`);
+        addPopup(player.x, player.y - 64, label, '#fde047');
+        burst(player.x, player.y - 30, '#fde047', 16);
+        burst(player.x, player.y - 30, '#fb923c', 12);
+        playMilestone();
+        nextMilestone += 250;
+      }
     }
 
     scrollOffset = (scrollOffset + moveDist) % 90;
@@ -1188,10 +1295,11 @@
           nearMisses++;
           addMissionProgress('misses', 1);
           bumpCombo();
-          const pts = 20 * combo;
+          const isPolice = ob.type === 'police';
+          const pts = (isPolice ? 35 : 20) * combo;
           addScore(pts);
-          playTone('sine', 360, 620, 0.1, 0.04);
-          addPopup(player.x, player.y - 44, `NEAR MISS +${pts}`, '#34d399');
+          playTone('sine', 360, isPolice ? 760 : 620, 0.12, 0.045);
+          addPopup(player.x, player.y - 44, isPolice ? `NO CHALLAN! +${pts}` : `NEAR MISS +${pts}`, isPolice ? '#60a5fa' : '#34d399');
         }
       }
       if (ob.y > height + 130) obstacles.splice(i, 1);
@@ -1279,6 +1387,22 @@
   }
 
   function drawScenery(pal) {
+    // Twinkling clay diyas along sidewalks in Diwali Night mode
+    if (save.theme === 'diwali') {
+      const step = 90;
+      for (let y = -step + scrollOffset; y < height + step; y += step) {
+        [-1, 1].forEach((side, idx) => {
+          const dx = side === -1 ? roadLeft - 14 : roadRight + 14;
+          const flick = 0.8 + Math.sin(elapsed * 12 + y * 0.08 + idx) * 0.2;
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.22 * flick})`;
+          ctx.beginPath(); ctx.arc(dx, y, 16 * flick, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#9a3412';
+          ctx.beginPath(); ctx.ellipse(dx, y + 1, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(dx, y - 1, 2.6 * flick, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
     if (roadLeft < 24) return;
     scenery.forEach((s) => {
       const x = s.side === -1 ? Math.max(12, roadLeft - s.offset) : Math.min(width - 12, roadRight + s.offset);
@@ -1315,7 +1439,7 @@
   function drawBunting(pal) {
     if (buntingY < -40 || buntingY > height + 40) return;
     ctx.save();
-    ctx.strokeStyle = save.theme === 'day' ? 'rgba(60,42,24,0.45)' : 'rgba(255,235,190,0.38)';
+    ctx.strokeStyle = save.theme === 'day' ? 'rgba(60,42,24,0.45)' : 'rgba(255,235,190,0.42)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(roadLeft - 14, buntingY);
@@ -1326,8 +1450,16 @@
       const t = i / n;
       const fx = (roadLeft - 14) + (roadRight - roadLeft + 28) * t;
       const fy = buntingY + 4 * t * (1 - t) * 22;
-      ctx.fillStyle = pal.bunting[i % pal.bunting.length];
-      ctx.beginPath(); ctx.moveTo(fx - 7.5, fy); ctx.lineTo(fx + 7.5, fy); ctx.lineTo(fx, fy + 14); ctx.closePath(); ctx.fill();
+      if (save.theme === 'diwali') {
+        const glow = 0.78 + Math.sin(elapsed * 9 + i * 1.1) * 0.22;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${0.35 * glow})` : `rgba(244, 63, 94, ${0.3 * glow})`;
+        ctx.beginPath(); ctx.arc(fx, fy + 4, 10 * glow, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.bunting[i % pal.bunting.length];
+        ctx.beginPath(); ctx.arc(fx, fy + 4, 4.2, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = pal.bunting[i % pal.bunting.length];
+        ctx.beginPath(); ctx.moveTo(fx - 7.5, fy); ctx.lineTo(fx + 7.5, fy); ctx.lineTo(fx, fy + 14); ctx.closePath(); ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -1424,6 +1556,70 @@
       }
       ctx.fillStyle = Math.sin(elapsed * 10 + ob.lane) > 0 ? '#facc15' : '#92400e';
       ctx.beginPath(); ctx.arc(0, -11, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (ob.type === 'cow') {
+      // Soft shadow
+      ctx.fillStyle = pal.shadow;
+      ctx.beginPath(); ctx.ellipse(2, 5, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // Wagging tail
+      const wag = Math.sin(elapsed * 8 + ob.lane) * 5;
+      ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-20, 0); ctx.quadraticCurveTo(-28, wag, -26, 10 + wag * 0.4); ctx.stroke();
+      // Cream cow body
+      ctx.fillStyle = '#fafaf9';
+      rr(-20, -13, 38, 26, 12); ctx.fill();
+      // Brown spots
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.ellipse(-7, -2, 7, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4, 6, 6, 4.5, -0.2, 0, Math.PI * 2); ctx.fill();
+      // Head + horns + brass bell collar
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(10, -11, 4, 22);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(12, 12, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f5f5f4';
+      ctx.beginPath(); ctx.ellipse(19, 0, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath(); ctx.ellipse(24, 0, 4, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#78716c'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(16, -8); ctx.lineTo(13, -15); ctx.moveTo(16, 8); ctx.lineTo(13, 15); ctx.stroke();
+      // Cute dark eyes
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath(); ctx.arc(20, -4, 1.5, 0, Math.PI * 2); ctx.arc(20, 4, 1.5, 0, Math.PI * 2); ctx.fill();
+    } else if (ob.type === 'police') {
+      // Shadow
+      ctx.fillStyle = pal.shadow;
+      ctx.beginPath(); ctx.ellipse(2, 6, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+      // Traffic cone beside officer
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath(); ctx.moveTo(-18, 11); ctx.lineTo(-9, 11); ctx.lineTo(-13.5, -2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-16, 3, 5, 2.5);
+      // Officer shoulders (crisp white Indian traffic police shirt & navy belt/shoulders)
+      ctx.fillStyle = '#f8fafc';
+      rr(-4, -9, 22, 18, 8); ctx.fill();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(-3, -6, 6, 12);
+      // Waving glowing orange baton!
+      const wave = Math.sin(elapsed * 12 + ob.lane) * 0.45;
+      ctx.save();
+      ctx.translate(16, -2);
+      ctx.rotate(wave);
+      ctx.fillStyle = '#fb923c';
+      rr(-2, -16, 4.5, 16, 2); ctx.fill();
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+      ctx.beginPath(); ctx.arc(0, -14, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // Navy peaked cap
+      ctx.fillStyle = '#1e3a8a';
+      ctx.beginPath(); ctx.arc(7, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath(); ctx.arc(7, -1, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(7, 6.5, 6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      // Blinking whistle/signal ring
+      const pulse = 1 + Math.sin(elapsed * 10) * 0.18;
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.55)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(7, 0, 14 * pulse, 0, Math.PI * 2); ctx.stroke();
     } else if (ob.type === 'scooter') {
       ctx.fillStyle = pal.shadow; ctx.beginPath(); ctx.ellipse(3, 3, 12, 22, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = ob.color; rr(-9, -22, 18, 44, 8); ctx.fill();

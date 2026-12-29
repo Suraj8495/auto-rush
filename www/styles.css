@@ -25,6 +25,21 @@ body.theme-light {
   --btn-sec-bg: rgba(35, 24, 12, 0.08);
 }
 
+body.theme-diwali {
+  --card-bg: rgba(36, 16, 22, 0.94);
+  --card-border: rgba(251, 191, 36, 0.42);
+  --text-main: #fff7e6;
+  --text-muted: #e3c29d;
+  --pill-bg: rgba(36, 16, 22, 0.8);
+  --btn-sec-bg: rgba(251, 191, 36, 0.14);
+}
+
+.row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
