@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://suraj8495.github.io/auto-rush/sitemap.xml

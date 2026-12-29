@@ -629,6 +629,7 @@
   function goMenu() {
     subModal = null;
     state = STATE.MENU;
+    resetRun();
     persist();
     updateUI();
     syncOverlays();
@@ -732,7 +733,14 @@
   }
 
   function addPopup(x, y, text, color) {
-    popups.push({ x, y, text, color, life: 0.92, maxLife: 0.92 });
+    let py = y;
+    for (let i = 0; i < popups.length; i++) {
+      const other = popups[i];
+      if (Math.abs(other.x - x) < 120 && Math.abs(other.y - py) < 24) {
+        py = Math.min(py, other.y - 24);
+      }
+    }
+    popups.push({ x, y: py, text, color, life: 0.92, maxLife: 0.92 });
   }
 
   function burst(x, y, color, count) {
