@@ -40,6 +40,34 @@ body.theme-diwali {
   gap: 7px;
 }
 
+.tabs-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tab-btn {
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--btn-sec-bg);
+  color: var(--text-muted);
+}
+
+.tab-btn.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--gold);
+  color: var(--text-main);
+}
+
+.badge-item-done {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

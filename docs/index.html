@@ -123,7 +123,7 @@
           <div class="row-3">
             <button id="garageBtn" class="btn btn-secondary btn-sm" type="button" style="padding:10px 6px;font-size:12px;">🛺 Garage</button>
             <button id="missionsBtn" class="btn btn-secondary btn-sm dot-notify" type="button" style="padding:10px 6px;font-size:12px;">🎯 Tasks</button>
-            <button id="recordsBtn" class="btn btn-secondary btn-sm" type="button" style="padding:10px 6px;font-size:12px;">🏆 Top 5</button>
+            <button id="recordsBtn" class="btn btn-secondary btn-sm" type="button" style="padding:10px 6px;font-size:12px;">🏆 Badges</button>
           </div>
         </div>
 
@@ -230,14 +230,19 @@
       </div>
     </div>
 
-    <!-- Top 5 Leaderboard Overlay -->
+    <!-- Top 5 & Achievements Overlay -->
     <div id="recordsOverlay" class="overlay hidden">
       <div class="card">
         <div class="modal-head">
-          <h2>🏆 Top 5 Runs</h2>
-          <div class="hud-pill">Best: <span id="recordsBest">0</span></div>
+          <h2 id="recordsTitle">🏆 Badges</h2>
+          <div class="hud-pill" id="recordsPill">0 / 8</div>
         </div>
-        <div id="recordsList" class="mission-list"></div>
+        <div class="tabs-bar">
+          <button id="tabBadgesBtn" class="tab-btn active" type="button">Badges</button>
+          <button id="tabTopBtn" class="tab-btn" type="button">Top 5 Runs</button>
+        </div>
+        <div id="badgesList" class="mission-list"></div>
+        <div id="recordsList" class="mission-list hidden"></div>
         <div class="stack" style="margin-top:12px;">
           <button id="closeRecordsBtn" class="btn btn-secondary btn-sm" type="button">Back</button>
         </div>

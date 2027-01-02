@@ -89,6 +89,21 @@
     return picked;
   }
 
+  const ACHIEVEMENTS = [
+    { id: 'first_ride', icon: '🛺', name: 'First Ride', desc: 'Complete 1 ride', reward: 25, val: (s) => s.stats.rides, target: 1 },
+    { id: 'chai_lover', icon: '☕', name: 'Chai Lover', desc: 'Sip 5 Cutting Chai', reward: 60, val: (s) => s.stats.chai, target: 5 },
+    { id: 'cow_whisperer', icon: '🐄', name: 'Gaay Whisperer', desc: 'Honk 5 Road Cows aside', reward: 75, val: (s) => s.stats.cows, target: 5 },
+    { id: 'zero_challan', icon: '👮', name: 'Zero Challan', desc: 'Pass 5 Traffic Police cleanly', reward: 80, val: (s) => s.stats.police, target: 5 },
+    { id: 'combo_king', icon: '🔥', name: 'Combo King', desc: 'Reach a x5 combo streak', reward: 90, val: (s) => s.stats.maxCombo, target: 5 },
+    { id: 'diwali_driver', icon: '🪔', name: 'Diwali Driver', desc: 'Drive 500m in Diwali Night', reward: 100, val: (s) => Math.floor(s.stats.diwaliDist), target: 500 },
+    { id: 'road_raja', icon: '🏆', name: 'Road Raja', desc: 'Score 1,000+ in a ride', reward: 120, val: (s) => s.best, target: 1000 },
+    { id: 'full_garage', icon: '🎨', name: 'Full Garage', desc: 'Unlock all 5 Auto Skins', reward: 200, val: (s) => s.unlocked.length, target: 5 }
+  ];
+
+  function defaultStats() {
+    return { rides: 0, chai: 0, cows: 0, police: 0, maxCombo: 1, diwaliDist: 0 };
+  }
+
   function defaultSave() {
     return {
       best: 0,
@@ -98,6 +113,9 @@
       unlocked: ['classic'],
       equipped: 'classic',
       topRuns: [],
+      achievements: [],
+      unseenBadge: false,
+      stats: defaultStats(),
       missionDay: todayKey(),
       missions: createDailyMissions()
     };
@@ -111,6 +129,8 @@
       save = { ...defaultSave(), ...parsed };
       if (!Array.isArray(save.unlocked) || !save.unlocked.includes('classic')) save.unlocked = ['classic'];
       if (!Array.isArray(save.topRuns)) save.topRuns = [];
+      if (!Array.isArray(save.achievements)) save.achievements = [];
+      save.stats = { ...defaultStats(), ...(parsed.stats || {}) };
       if (save.missionDay !== todayKey() || !Array.isArray(save.missions) || save.missions.length === 0) {
         save.missionDay = todayKey();
         save.missions = createDailyMissions();
@@ -156,10 +176,15 @@
   const menuBest = document.getElementById('menuBest');
   const garageCoins = document.getElementById('garageCoins');
   const missionCoins = document.getElementById('missionCoins');
-  const recordsBest = document.getElementById('recordsBest');
+  const recordsTitle = document.getElementById('recordsTitle');
+  const recordsPill = document.getElementById('recordsPill');
+  const tabBadgesBtn = document.getElementById('tabBadgesBtn');
+  const tabTopBtn = document.getElementById('tabTopBtn');
+  const recordsBtn = document.getElementById('recordsBtn');
   const missionsBtn = document.getElementById('missionsBtn');
   const skinList = document.getElementById('skinList');
   const missionList = document.getElementById('missionList');
+  const badgesList = document.getElementById('badgesList');
   const recordsList = document.getElementById('recordsList');
 
   const reviveAdBtn = document.getElementById('reviveAdBtn');
@@ -467,9 +492,29 @@
     missionsBtn.classList.toggle('dot-notify', anyReady);
   }
 
+  function checkAchievements() {
+    let unlockedAny = false;
+    ACHIEVEMENTS.forEach((a) => {
+      if (save.achievements.includes(a.id)) return;
+      if (a.val(save) >= a.target) {
+        save.achievements.push(a.id);
+        save.coins += a.reward;
+        save.unseenBadge = true;
+        unlockedAny = true;
+        showToast(`${a.icon} ${a.name} unlocked! +₹${a.reward}`);
+        playMilestone();
+      }
+    });
+    if (unlockedAny) {
+      persist();
+      recordsBtn.classList.toggle('dot-notify', Boolean(save.unseenBadge));
+    }
+  }
+
   function updateMissionDot() {
     const anyReady = save.missions.some((m) => m.progress >= m.target && !m.claimed);
     missionsBtn.classList.toggle('dot-notify', anyReady);
+    recordsBtn.classList.toggle('dot-notify', Boolean(save.unseenBadge));
   }
 
   // ---------- UI Sync ----------
@@ -511,8 +556,47 @@
     controlsBar.classList.toggle('hidden', !active);
   }
 
+  let recordsTab = 'badges';
+  function setRecordsTab(tab) {
+    recordsTab = tab;
+    const showBadges = tab === 'badges';
+    tabBadgesBtn.classList.toggle('active', showBadges);
+    tabTopBtn.classList.toggle('active', !showBadges);
+    badgesList.classList.toggle('hidden', !showBadges);
+    recordsList.classList.toggle('hidden', showBadges);
+    if (showBadges) {
+      recordsTitle.textContent = '🏆 Badges';
+      recordsPill.textContent = `${save.achievements.length} / ${ACHIEVEMENTS.length}`;
+      renderBadges();
+    } else {
+      recordsTitle.textContent = '🏆 Top 5 Runs';
+      recordsPill.textContent = `Best: ${save.best.toLocaleString()}`;
+      renderRecords();
+    }
+  }
+
+  function renderBadges() {
+    badgesList.innerHTML = '';
+    ACHIEVEMENTS.forEach((a) => {
+      const done = save.achievements.includes(a.id);
+      const cur = Math.min(a.target, a.val(save));
+      const pct = Math.min(100, Math.round((cur / a.target) * 100));
+      const row = document.createElement('div');
+      row.className = 'mission-item' + (done ? ' badge-item-done' : '');
+      row.innerHTML = `
+        <div style="font-size:22px;width:32px;text-align:center;flex-shrink:0;opacity:${done ? '1' : '0.45'};">${a.icon}</div>
+        <div class="mission-info">
+          <div class="mission-name">${a.name}</div>
+          <div class="mission-meta">${a.desc} • ${done ? `Earned ₹${a.reward}` : `${Math.floor(cur)}/${a.target} (+₹${a.reward})`}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${done ? 100 : pct}%"></div></div>
+        </div>
+        ${done ? '<span class="skin-action active">Done</span>' : ''}
+      `;
+      badgesList.appendChild(row);
+    });
+  }
+
   function renderRecords() {
-    recordsBest.textContent = save.best.toLocaleString();
     recordsList.innerHTML = '';
     if (!save.topRuns || save.topRuns.length === 0) {
       const empty = document.createElement('div');
@@ -585,6 +669,7 @@
           save.coins -= sk.price;
           save.unlocked.push(sk.id);
           save.equipped = sk.id;
+          checkAchievements();
           persist();
           playChai();
           updateUI();
@@ -775,6 +860,10 @@
       addScore(pts);
       addMissionProgress('blasts', blasted);
       addPopup(player.x, player.y - 52, mooed > 0 ? `MOOO! +${pts}` : `BEEEP! +${pts}`, '#fbbf24');
+      if (mooed > 0) {
+        save.stats.cows += mooed;
+        checkAchievements();
+      }
       bumpCombo();
       shake(0.14, 4.5);
     } else {
@@ -793,6 +882,10 @@
   function bumpCombo() {
     combo = Math.min(5, combo + 1);
     comboTimer = 4.2;
+    if (combo > save.stats.maxCombo) {
+      save.stats.maxCombo = combo;
+      checkAchievements();
+    }
   }
 
   function addScore(pts) {
@@ -854,6 +947,7 @@
 
   function finalizeGameOver() {
     state = STATE.OVER;
+    save.stats.rides += 1;
     const finalScore = Math.floor(score);
     if (finalScore > 0) {
       if (!Array.isArray(save.topRuns)) save.topRuns = [];
@@ -861,6 +955,7 @@
       save.topRuns.sort((a, b) => b.score - a.score);
       save.topRuns = save.topRuns.slice(0, 5);
     }
+    checkAchievements();
     persist();
     overScore.textContent = finalScore.toLocaleString();
     overDist.textContent = Math.floor(distance) + 'm';
@@ -1014,7 +1109,9 @@
   function openRecords() {
     prevStateBeforeModal = state;
     subModal = 'records';
-    renderRecords();
+    save.unseenBadge = false;
+    persist();
+    setRecordsTab(recordsTab || 'badges');
     updateUI();
     syncOverlays();
   }
@@ -1028,6 +1125,8 @@
   document.getElementById('overGarageBtn').addEventListener('click', openGarage);
   document.getElementById('missionsBtn').addEventListener('click', openMissions);
   document.getElementById('recordsBtn').addEventListener('click', openRecords);
+  tabBadgesBtn.addEventListener('click', () => setRecordsTab('badges'));
+  tabTopBtn.addEventListener('click', () => setRecordsTab('top'));
   document.getElementById('closeGarageBtn').addEventListener('click', closeModal);
   document.getElementById('closeMissionsBtn').addEventListener('click', closeModal);
   document.getElementById('closeRecordsBtn').addEventListener('click', closeModal);
@@ -1165,7 +1264,12 @@
     distance += moveDist * 0.085;
     const di = Math.floor(distance);
     if (di > lastDistInt) {
-      addMissionProgress('dist', di - lastDistInt);
+      const gained = di - lastDistInt;
+      addMissionProgress('dist', gained);
+      if (save.theme === 'diwali') {
+        save.stats.diwaliDist += gained;
+        checkAchievements();
+      }
       lastDistInt = di;
       if (di >= nextMilestone) {
         const label = nextMilestone >= 1000 ? `${nextMilestone}m — ROAD KING!` : (nextMilestone >= 500 ? `${nextMilestone}m — PRO!` : `${nextMilestone}m!`);
@@ -1242,7 +1346,9 @@
           addPopup(pk.x, pk.y - 18, `+${pts}`, '#fde68a');
         } else {
           chaiCount++;
+          save.stats.chai += 1;
           addMissionProgress('chai', 1);
+          checkAchievements();
           addScore(35 * combo);
           player.shieldTimer = SHIELD_DURATION;
           player.hornCooldown = 0;
@@ -1296,6 +1402,10 @@
           addMissionProgress('misses', 1);
           bumpCombo();
           const isPolice = ob.type === 'police';
+          if (isPolice) {
+            save.stats.police += 1;
+            checkAchievements();
+          }
           const pts = (isPolice ? 35 : 20) * combo;
           addScore(pts);
           playTone('sine', 360, isPolice ? 760 : 620, 0.12, 0.045);
@@ -1742,6 +1852,7 @@
   resize();
   initScenery();
   player.x = laneX(1);
+  checkAchievements();
   updateUI();
   syncOverlays();
   if (window.AutoRushAds) {
